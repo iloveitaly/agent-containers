@@ -4,11 +4,17 @@ on:
   push:
     branches: [master]
     paths:
+      - "Dockerfile"
+      - "install.sh"
+      - "start.sh"
       - "cursor/**"
       - ".github/workflows/publish-cursor.yml"
   pull_request:
     branches: [master]
     paths:
+      - "Dockerfile"
+      - "install.sh"
+      - "start.sh"
       - "cursor/**"
       - ".github/workflows/publish-cursor.yml"
   workflow_dispatch:
@@ -60,8 +66,8 @@ jobs:
       - name: Build and push
         uses: docker/build-push-action@v7
         with:
-          context: cursor
-          file: cursor/Dockerfile
+          context: .
+          file: Dockerfile
           platforms: linux/amd64,linux/arm64
           push: ${{ github.event_name != 'pull_request' }}
           tags: ${{ steps.meta.outputs.tags }}

@@ -1,9 +1,10 @@
 {
-  "description": "Agent runtime containers for coding harnesses (Cursor first), with Docker, mise, and direnv installed and hooked into the shell by default.",
+  "description": "Agent runtime containers and setup scripts for Cursor Cloud and OpenAI Codex Cloud, with Docker, mise, and direnv configured across zsh and bash.",
   "homepage": "https://github.com/iloveitaly/agent-containers",
   "keywords": [
     "agent",
     "cursor",
+    "codex",
     "docker",
     "mise",
     "direnv",

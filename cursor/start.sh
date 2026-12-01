@@ -1,47 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Cursor expects long-lived services in `start`, not `install`.
-# See https://cursor.com/docs/cloud-agent/setup#running-docker
-if ! sudo docker info >/dev/null 2>&1; then
-  sudo service docker start
+# Backwards-compatibility shim for repos pointing at cursor/start.sh.
+if [[ -n "${BASH_SOURCE[0]:-}" && -f "$(dirname "${BASH_SOURCE[0]}")/../start.sh" ]]; then
+  exec bash "$(dirname "${BASH_SOURCE[0]}")/../start.sh" "$@"
 fi
 
-# dockerd can return before the socket is ready; wait for the daemon, then open
-# the socket for this session (usermod -aG docker from install.sh does not
-# apply until a new login).
-for i in $(seq 1 40); do
-  if sudo docker info >/dev/null 2>&1; then
-    break
-  fi
-  echo "waiting for dockerd (${i}/40)" >&2
-  sleep 0.25
-done
-if ! sudo docker info >/dev/null 2>&1; then
-  echo "dockerd did not become ready after waiting" >&2
-  exit 1
-fi
-sudo chmod 666 /var/run/docker.sock
-
-# install.sh runs `just setup --skip-services` while the snapshot is built.
-# Run `just setup` here on container start once dockerd is ready.
-# Do not set OP_INTEGRATION_DISABLED here — that flag is install-process-only.
-sudo -n -u ubuntu -H env MISE_ENV=dev,extras bash -euo pipefail -c '
-  cd "$1"
-
-  if [ -f .envrc ]; then
-    echo "Trusting .envrc in $PWD"
-    direnv allow .
-  fi
-
-  if [ -f justfile ] || [ -f Justfile ] || [ -f .justfile ]; then
-    if ! mise which just >/dev/null 2>&1; then
-      echo "justfile found in $PWD but just is not installed via mise; skipping just setup"
-    elif mise exec -- just --usage setup >/dev/null 2>&1; then
-      echo "Running just setup in $PWD"
-      mise exec -- direnv exec . just setup
-    else
-      echo "justfile found in $PWD but no setup recipe; skipping"
-    fi
-  fi
-' bash "$PWD"
+curl --retry 3 --retry-delay 5 -fsSL \
+  https://raw.githubusercontent.com/iloveitaly/agent-containers/master/start.sh | bash -s -- "$@"
